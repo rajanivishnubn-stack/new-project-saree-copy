@@ -1,0 +1,66 @@
+{
+  "users": [],
+  "orders": [],
+  "products": [
+    {
+      "id": 1,
+      "name": "Pink Mysore Silk Saree",
+      "description": "Elegant pink Mysore silk saree with a golden zari border.",
+      "price": 1599,
+      "category": "Mysore Silk",
+      "categorySlug": "mysore-silk",
+      "image": "mysoresilk1",
+      "stock": 12
+    },
+    {
+      "id": 2,
+      "name": "Green Mysore Silk Saree",
+      "description": "Lush green Mysore silk saree with floral motifs and fine finish.",
+      "price": 1799,
+      "category": "Mysore Silk",
+      "categorySlug": "mysore-silk",
+      "image": "mysoresilk2",
+      "stock": 9
+    },
+    {
+      "id": 3,
+      "name": "Red Kanjivaram Silk Saree",
+      "description": "Traditional red Kanjivaram silk saree with rich gold borders.",
+      "price": 2499,
+      "category": "Kanjivaram Silk",
+      "categorySlug": "kanjivaram-silk",
+      "image": "mysoresilk3",
+      "stock": 7
+    },
+    {
+      "id": 4,
+      "name": "Gold Kanjivaram Silk Saree",
+      "description": "Opulent gold-toned Kanjivaram silk saree for weddings and festivals.",
+      "price": 2799,
+      "category": "Kanjivaram Silk",
+      "categorySlug": "kanjivaram-silk",
+      "image": "mysoresilk4",
+      "stock": 5
+    },
+    {
+      "id": 5,
+      "name": "Ivory Raw Silk Saree",
+      "description": "Soft ivory raw silk saree with subtle contrast borders.",
+      "price": 1399,
+      "category": "Raw Silk",
+      "categorySlug": "raw-silk",
+      "image": "mysoresilk5",
+      "stock": 15
+    },
+    {
+      "id": 6,
+      "name": "Blue Raw Silk Saree",
+      "description": "Calming blue raw silk saree with modern yet traditional appeal.",
+      "price": 1499,
+      "category": "Raw Silk",
+      "categorySlug": "raw-silk",
+      "image": "mysoresilk6",
+      "stock": 10
+    }
+  ]
+}
