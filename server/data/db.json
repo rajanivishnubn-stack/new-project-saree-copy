@@ -9,8 +9,18 @@
       "price": 1599,
       "category": "Mysore Silk",
       "categorySlug": "mysore-silk",
-      "image": "mysoresilk1",
-      "stock": 12
+      "colors": [
+        "Pink",
+        "Red"
+      ],
+      "images": {
+        "Pink": "mysoresilk1",
+        "Red": "mysoresilk1_red"
+      },
+      "stock": [
+        12,
+        10
+      ]
     },
     {
       "id": 2,
@@ -19,8 +29,18 @@
       "price": 1799,
       "category": "Mysore Silk",
       "categorySlug": "mysore-silk",
-      "image": "mysoresilk2",
-      "stock": 9
+      "colors": [
+        "Green",
+        "Blue"
+      ],
+      "images": {
+        "Green": "mysoresilk2",
+        "Blue": "mysoresilk2_blue"
+      },
+      "stock": [
+        9,
+        8
+      ]
     },
     {
       "id": 3,
@@ -29,8 +49,18 @@
       "price": 2499,
       "category": "Kanjivaram Silk",
       "categorySlug": "kanjivaram-silk",
-      "image": "mysoresilk3",
-      "stock": 7
+      "colors": [
+        "Red",
+        "Gold"
+      ],
+      "images": {
+        "Red": "mysoresilk3",
+        "Gold": "mysoresilk3_gold"
+      },
+      "stock": [
+        7,
+        6
+      ]
     },
     {
       "id": 4,
@@ -39,8 +69,18 @@
       "price": 2799,
       "category": "Kanjivaram Silk",
       "categorySlug": "kanjivaram-silk",
-      "image": "mysoresilk4",
-      "stock": 5
+      "colors": [
+        "Gold",
+        "Cream"
+      ],
+      "images": {
+        "Gold": "mysoresilk4",
+        "Cream": "mysoresilk4_cream"
+      },
+      "stock": [
+        5,
+        4
+      ]
     },
     {
       "id": 5,
@@ -49,8 +89,18 @@
       "price": 1399,
       "category": "Raw Silk",
       "categorySlug": "raw-silk",
-      "image": "mysoresilk5",
-      "stock": 15
+      "colors": [
+        "Ivory",
+        "White"
+      ],
+      "images": {
+        "Ivory": "mysoresilk5",
+        "White": "mysoresilk5_white"
+      },
+      "stock": [
+        15,
+        12
+      ]
     },
     {
       "id": 6,
@@ -59,8 +109,18 @@
       "price": 1499,
       "category": "Raw Silk",
       "categorySlug": "raw-silk",
-      "image": "mysoresilk6",
-      "stock": 10
+      "colors": [
+        "Blue",
+        "Navy"
+      ],
+      "images": {
+        "Blue": "mysoresilk6",
+        "Navy": "mysoresilk6_navy"
+      },
+      "stock": [
+        10,
+        9
+      ]
     }
   ]
 }

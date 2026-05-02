@@ -14,7 +14,10 @@ import Login from './pages/Login'
 import Signup from './pages/Signup'
 import Profile from './pages/Profile'
 import Checkout from './pages/Checkout'
+import AddressConfirmation from './pages/AddressConfirmation'
 import Success from './pages/Success'
+import OrdersList from './pages/OrdersList'
+import OrderDetails from './pages/OrderDetails'
 import { CartProvider } from './CartContext'
 import { UserProvider } from './UserContext'
 import './styles.css'
@@ -51,10 +54,13 @@ createRoot(document.getElementById('root')).render(
               <Route path="/product/:id" element={<ProductPage />} />
               <Route path="/cart" element={<CartPage />} />
               <Route path="/checkout" element={<Checkout />} />
+              <Route path="/address-confirmation" element={<AddressConfirmation />} />
               <Route path="/success" element={<Success />} />
               <Route path="/login" element={<Login />} />
               <Route path="/signup" element={<Signup />} />
               <Route path="/profile" element={<Profile />} />
+              <Route path="/orders" element={<OrdersList />} />
+              <Route path="/orders/:orderId" element={<OrderDetails />} />
             </Routes>
           </BrowserRouter>
         </ThemeProvider>

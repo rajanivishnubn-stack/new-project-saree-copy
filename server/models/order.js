@@ -4,7 +4,11 @@ module.exports = (sequelize, DataTypes) => {
     userId: { type: DataTypes.INTEGER, allowNull: false },
     total: { type: DataTypes.FLOAT, allowNull: false },
     cartJson: { type: DataTypes.TEXT, allowNull: false },
-    status: { type: DataTypes.STRING, allowNull: false, defaultValue: 'pending' }
+    status: { type: DataTypes.STRING, allowNull: false, defaultValue: 'pending' },
+    shippingName: { type: DataTypes.STRING, allowNull: true },
+    shippingEmail: { type: DataTypes.STRING, allowNull: true },
+    shippingAddress: { type: DataTypes.TEXT, allowNull: true },
+    shippingPhone: { type: DataTypes.STRING, allowNull: true }
   }, {
     tableName: 'orders',
     timestamps: true,

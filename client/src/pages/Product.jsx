@@ -55,7 +55,8 @@ export default function ProductPage(){
   if (!product) return <Box sx={{textAlign:'center',mt:6}}>Product not found</Box>
   console.log(product)
   const [open, setOpen] = useState(false)
-  const stock = Number.isFinite(product.stock) ? product.stock : null
+  const colorIndex = product.colors ? product.colors.indexOf(selectedColor) : -1
+  const stock = colorIndex >= 0 && product.stock && Array.isArray(product.stock) && product.stock[colorIndex] !== undefined ? product.stock[colorIndex] : null
   return (
     <Box sx={{maxWidth:900,mx:'auto',mt:4,p:2}}>
       <Card sx={{display:'flex',gap:2,flexDirection:{xs:'column',md:'row'}}}>
@@ -67,18 +68,31 @@ export default function ProductPage(){
           <Typography variant="body1" sx={{mb:2}}>Beautiful handcrafted {product.category} saree — elegant, comfortable, and perfect for special occasions.</Typography>
 
           {product.colors && product.colors.length > 0 && (
-            <Box sx={{display:'flex', gap:1, flexWrap:'wrap', mb:2}}>
-              {product.colors.map(color => (
-                <Button
-                  key={color}
-                  size="small"
-                  variant={selectedColor === color ? 'contained' : 'outlined'}
-                  onClick={() => setSelectedColor(color)}
-                  sx={{ minWidth: 'auto', px: 1 }}
-                >
-                  {color}
-                </Button>
-              ))}
+            <Box sx={{display:'flex', gap:1.5, flexWrap:'wrap', mb:2, alignItems: 'center'}}>
+              {product.colors.map(color => {
+                const colorMap = {Pink:'#FFC0CB',Red:'#FF0000',Green:'#008000',Blue:'#0000FF',Gold:'#FFD700',Cream:'#FFFDD0',Ivory:'#FFFFF0',White:'#FFFFFF',Navy:'#000080',Yellow:'#FFFF00',Purple:'#800080',Orange:'#FFA500'}
+                const hexColor = colorMap[color] || '#CCCCCC'
+                return (
+                  <Box
+                    key={color}
+                    onClick={() => setSelectedColor(color)}
+                    sx={{
+                      width: 40,
+                      height: 40,
+                      borderRadius: '50%',
+                      backgroundColor: hexColor,
+                      border: selectedColor === color ? '3px solid #333' : '2px solid #ccc',
+                      cursor: 'pointer',
+                      transition: 'all 0.2s',
+                      '&:hover': {border: '2px solid #333'},
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center'
+                    }}
+                    title={color}
+                  />
+                )
+              })}
             </Box>
           )}
 

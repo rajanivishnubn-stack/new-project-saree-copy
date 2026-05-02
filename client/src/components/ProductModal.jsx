@@ -22,7 +22,8 @@ export default function ProductModal({ open, onClose, product, onAdd }){
 
   if (!product) return null
 
-  const stock = Number.isFinite(product.stock) ? product.stock : null
+  const colorIndex = product.colors ? product.colors.indexOf(selectedColor) : -1
+  const stock = colorIndex >= 0 && product.stock && Array.isArray(product.stock) && product.stock[colorIndex] !== undefined ? product.stock[colorIndex] : null
   const currentImage = selectedColor && product.images ? product.images[selectedColor] : product.image || 'default'
 
   const handleAdd = async ()=>{
@@ -61,18 +62,32 @@ export default function ProductModal({ open, onClose, product, onAdd }){
           {product.colors && product.colors.length > 0 && (
             <Box sx={{mb:2}}>
               <Typography variant="subtitle2" sx={{mb:1}}>Select Color:</Typography>
-              <ToggleButtonGroup
-                value={selectedColor}
-                exclusive
-                onChange={(e, newColor) => newColor && setSelectedColor(newColor)}
-                aria-label="color selection"
-              >
-                {product.colors.map(color => (
-                  <ToggleButton key={color} value={color} aria-label={color}>
-                    {color}
-                  </ToggleButton>
-                ))}
-              </ToggleButtonGroup>
+              <Box sx={{display:'flex', gap:1.5, flexWrap:'wrap', alignItems: 'center'}}>
+                {product.colors.map(color => {
+                  const colorMap = {Pink:'#FFC0CB',Red:'#FF0000',Green:'#008000',Blue:'#0000FF',Gold:'#FFD700',Cream:'#FFFDD0',Ivory:'#FFFFF0',White:'#FFFFFF',Navy:'#000080',Yellow:'#FFFF00',Purple:'#800080',Orange:'#FFA500'}
+                  const hexColor = colorMap[color] || '#CCCCCC'
+                  return (
+                    <Box
+                      key={color}
+                      onClick={() => setSelectedColor(color)}
+                      sx={{
+                        width: 40,
+                        height: 40,
+                        borderRadius: '50%',
+                        backgroundColor: hexColor,
+                        border: selectedColor === color ? '3px solid #333' : '2px solid #ccc',
+                        cursor: 'pointer',
+                        transition: 'all 0.2s',
+                        '&:hover': {border: '2px solid #333'},
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center'
+                      }}
+                      title={color}
+                    />
+                  )
+                })}
+              </Box>
             </Box>
           )}
 

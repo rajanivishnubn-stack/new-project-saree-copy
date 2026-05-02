@@ -1,4 +1,8 @@
 require('dotenv').config()
+console.log('🚀 Server starting...')
+console.log('Environment:', process.env.NODE_ENV)
+console.log('DB Host:', process.env.DB_HOST)
+
 const fs = require('fs')
 const path = require('path')
 const crypto = require('crypto')
@@ -7,7 +11,7 @@ const cors = require('cors')
 const bcrypt = require('bcryptjs')
 const jwt = require('jsonwebtoken')
 const dbModels = require('./models')
-const { validate, idParamSchema, productQuerySchema, cartCreateSchema, cartUpdateSchema, authSignupSchema, authLoginSchema, authUpdateSchema, orderCreateSchema } = require('./validation')
+const { validate, idParamSchema, productQuerySchema, cartCreateSchema, cartUpdateSchema, authSignupSchema, authLoginSchema, authUpdateSchema, authAddressUpdateSchema, orderCreateSchema } = require('./validation')
 
 const app = express()
 const PORT = process.env.PORT || 5001
@@ -26,7 +30,7 @@ const defaultProducts = [
     categorySlug: 'mysore-silk', 
     colors: ['Pink', 'Red'], 
     images: { 'Pink': 'mysoresilk1', 'Red': 'mysoresilk1_red' }, 
-    stock: 12 
+    stock: [12, 10] 
   },
   { 
     id: 2, 
@@ -37,7 +41,7 @@ const defaultProducts = [
     categorySlug: 'mysore-silk', 
     colors: ['Green', 'Blue'], 
     images: { 'Green': 'mysoresilk2', 'Blue': 'mysoresilk2_blue' }, 
-    stock: 9 
+    stock: [9, 8] 
   },
   { 
     id: 3, 
@@ -48,7 +52,7 @@ const defaultProducts = [
     categorySlug: 'kanjivaram-silk', 
     colors: ['Red', 'Gold'], 
     images: { 'Red': 'mysoresilk3', 'Gold': 'mysoresilk3_gold' }, 
-    stock: 7 
+    stock: [7, 6] 
   },
   { 
     id: 4, 
@@ -59,7 +63,7 @@ const defaultProducts = [
     categorySlug: 'kanjivaram-silk', 
     colors: ['Gold', 'Cream'], 
     images: { 'Gold': 'mysoresilk4', 'Cream': 'mysoresilk4_cream' }, 
-    stock: 5 
+    stock: [5, 4] 
   },
   { 
     id: 5, 
@@ -70,7 +74,7 @@ const defaultProducts = [
     categorySlug: 'raw-silk', 
     colors: ['Ivory', 'White'], 
     images: { 'Ivory': 'mysoresilk5', 'White': 'mysoresilk5_white' }, 
-    stock: 15 
+    stock: [15, 12] 
   },
   { 
     id: 6, 
@@ -81,7 +85,7 @@ const defaultProducts = [
     categorySlug: 'raw-silk', 
     colors: ['Blue', 'Navy'], 
     images: { 'Blue': 'mysoresilk6', 'Navy': 'mysoresilk6_navy' }, 
-    stock: 10 
+    stock: [10, 9] 
   }
 ]
 
@@ -126,9 +130,15 @@ const { users: UserModel, Product: ProductModel, Order: OrderModel } = dbModels
 
 async function initDatabase() {
   try {
-    await dbModels.sequelize.authenticate()
-    await dbModels.sequelize.sync({ force: false }) // Don't force to avoid dropping data
-    console.log('MySQL connected and synced')
+    console.log('Attempting to connect to MySQL at', process.env.DB_HOST)
+    await Promise.race([
+      dbModels.sequelize.authenticate(),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('Connection timeout after 5s')), 5000))
+    ])
+    console.log('MySQL connected!')
+    
+    await dbModels.sequelize.sync({ force: false })
+    console.log('MySQL synced')
 
     // Seed products if not exist
     const productCount = await ProductModel.count()
@@ -149,7 +159,11 @@ async function initDatabase() {
       console.log('Default products seeded')
     }
   } catch (error) {
-    console.error('Unable to initialize MySQL / Sequelize:', error)
+    console.error('Unable to initialize MySQL / Sequelize:', error.message)
+    console.error('Make sure MySQL is running on', process.env.DB_HOST, 'with credentials:', {
+      user: process.env.DB_USER,
+      database: process.env.DB_NAME
+    })
   }
 }
 
@@ -307,12 +321,30 @@ app.post('/api/cart', validate(cartCreateSchema), async (req, res) => {
   const quantity = Number(qty)
   const product = await ProductModel.findOne({ where: { id: productId } })
   if (!product) return res.status(404).json({ message: 'Product not found' })
-  if (product.stock !== null && product.stock < quantity) return res.status(400).json({ message: 'Not enough stock' })
+
+  // Check color-specific stock
+  const colors = JSON.parse(product.colors || '[]')
+  const colorIndex = colors.indexOf(color)
+  if (colorIndex === -1) return res.status(400).json({ message: `Color ${color} not available` })
+  
+  const stock = product.stock
+  let availableStock = null
+  if (Array.isArray(stock) && stock[colorIndex] !== undefined) {
+    availableStock = stock[colorIndex]
+  }
+  
+  if (availableStock !== null && availableStock < quantity) {
+    return res.status(400).json({ message: `Only ${availableStock} item${availableStock === 1 ? '' : 's'} left in ${color} stock` })
+  }
 
   const cart = getCart(req)
   const existing = cart.find(item => Number(item.id) === productId && item.color === color)
   const desiredQty = existing ? existing.qty + quantity : quantity
-  if (product.stock !== null && product.stock < desiredQty) return res.status(400).json({ message: `Only ${product.stock} item${product.stock === 1 ? '' : 's'} left in stock.` })
+  
+  if (availableStock !== null && availableStock < desiredQty) {
+    return res.status(400).json({ message: `Only ${availableStock} item${availableStock === 1 ? '' : 's'} left in ${color} stock for this product` })
+  }
+  
   if (existing) existing.qty = desiredQty
   else cart.push({ id: productId, qty: quantity, color })
   res.json(await buildCartItems(cart))
@@ -324,7 +356,23 @@ app.put('/api/cart/:id', validate(cartUpdateSchema), async (req, res) => {
   const quantity = Number(qty)
   const product = await ProductModel.findOne({ where: { id: productId } })
   if (!product) return res.status(404).json({ message: 'Product not found' })
-  if (product.stock !== null && product.stock < quantity) return res.status(400).json({ message: `Only ${product.stock} item${product.stock === 1 ? '' : 's'} left in stock.` })
+
+  // Check color-specific stock
+  if (color) {
+    const colors = JSON.parse(product.colors || '[]')
+    const colorIndex = colors.indexOf(color)
+    if (colorIndex === -1) return res.status(400).json({ message: `Color ${color} not available` })
+    
+    const stock = product.stock
+    let availableStock = null
+    if (Array.isArray(stock) && stock[colorIndex] !== undefined) {
+      availableStock = stock[colorIndex]
+    }
+    
+    if (availableStock !== null && availableStock < quantity) {
+      return res.status(400).json({ message: `Only ${availableStock} item${availableStock === 1 ? '' : 's'} left in ${color} stock` })
+    }
+  }
 
   const cart = getCart(req)
   const existing = color !== undefined ? cart.find(item => Number(item.id) === productId && item.color === color) : cart.find(item => Number(item.id) === productId)
@@ -349,9 +397,11 @@ app.post('/api/cart/clear', (req, res) => {
 
 app.post('/api/auth/signup', validate(authSignupSchema), async (req, res) => {
   const { username, email, password, cell } = req.body || {}
+  console.log("🚀 ~ username, email, password, cell:", username, email, password, cell)
   const normalizedEmail = String(email).trim().toLowerCase()
   const hashedEmail = hashValue(normalizedEmail)
   const existingUser = await UserModel.findOne({ where: { hashedEmail } })
+  console.log("🚀 ~ existingUser:", existingUser)
   if (existingUser) {
     return res.status(400).json({ message: 'Email already exists' })
   }
@@ -407,6 +457,20 @@ app.put('/api/auth/me', authMiddleware, validate(authUpdateSchema), async (req, 
   res.json({ user: sanitizeUser(user), token })
 })
 
+app.put('/api/auth/address', authMiddleware, validate(authAddressUpdateSchema), async (req, res) => {
+  const { username, address, cell } = req.body || {}
+  const user = await UserModel.findOne({ where: { userId: Number(req.user.userId) } })
+  if (!user) return res.status(404).json({ message: 'User not found' })
+
+  user.username = String(username).trim()
+  user.address = String(address).trim()
+  user.cell = String(cell).trim()
+  await user.save()
+
+  const token = createToken(user)
+  res.json({ user: sanitizeUser(user), token })
+})
+
 app.get('/api/orders', authMiddleware, async (req, res) => {
   const userId = Number(req.user.userId)
   const orders = await OrderModel.findAll({
@@ -417,26 +481,163 @@ app.get('/api/orders', authMiddleware, async (req, res) => {
     orderId: order.orderId,
     total: Number(order.total),
     status: order.status,
-    created_at: order.created_at
+    created_at: order.created_at,
+    orderDetails: JSON.parse(order.cartJson || '[]')
   })))
 })
 
 app.post('/api/orders', authMiddleware, validate(orderCreateSchema), async (req, res) => {
-  const { total, cartJson, status } = req.body || {}
-  const userId = Number(req.user.userId)
-  const order = await runTransaction(async (transaction) => {
-    return await OrderModel.create({
-      userId,
-      total: Number(total),
-      cartJson: String(cartJson),
-      status: String(status)
-    }, { transaction })
-  })
-  res.json({ success: true, orderId: order.orderId })
+  //  try {
+  //   const userId = Number(req.user.userId)
+  //   const user = await UserModel.findOne({ where: { userId } })
+  //   if (!user) return res.status(404).json({ message: 'User not found' })
+
+  //   const cart = getCart(req)
+  //   if (cart.length === 0) return res.status(400).json({ message: 'Cart is empty' })
+
+  //   // Validate stock for all items
+  //   for (const item of cart) {
+  //     const product = await ProductModel.findOne({ where: { id: Number(item.id) } })
+  //     if (!product) return res.status(404).json({ message: `Product ${item.id} not found` })
+      
+  //     const colors = JSON.parse(product.colors || '[]')
+  //     const colorIndex = colors.indexOf(item.color)
+  //     if (colorIndex === -1) return res.status(400).json({ message: `Color ${item.color} not available` })
+      
+  //     const stock = product.stock
+  //     if (Array.isArray(stock) && stock[colorIndex] !== undefined) {
+  //       if (stock[colorIndex] < item.qty) {
+  //         return res.status(400).json({ message: `Not enough stock for ${product.name} in ${item.color}` })
+  //       }
+  //     }
+  //   }
+
+  //   // Reduce stock and build order
+  //   let total = 0
+  //   const cartDetails = []
+    
+  //   await runTransaction(async (transaction) => {
+  //     for (const item of cart) {
+  //       const product = await ProductModel.findOne({ where: { id: Number(item.id) } }, { transaction })
+  //       const colors = JSON.parse(product.colors || '[]')
+  //       const colorIndex = colors.indexOf(item.color)
+        
+  //       // Reduce stock
+  //       const stock = JSON.parse(JSON.stringify(product.stock))
+  //       if (Array.isArray(stock) && stock[colorIndex] !== undefined) {
+  //         stock[colorIndex] -= item.qty
+  //         product.stock = stock
+  //         await product.save({ transaction })
+  //       }
+        
+  //       total += product.price * item.qty
+  //       cartDetails.push({
+  //         id: product.id,
+  //         name: product.name,
+  //         color: item.color,
+  //         qty: item.qty,
+  //         price: product.price
+  //       })
+  //     }
+
+  //     // Create order
+  //     const order = await OrderModel.create({
+  //       userId,
+  //       total: Number(total.toFixed(2)),
+  //       cartJson: JSON.stringify(cartDetails),
+  //       status: 'pending',
+  //       shippingName: user.username || '',
+  //       shippingEmail: user.email || '',
+  //       shippingAddress: user.address || '',
+  //       shippingPhone: user.cell || ''
+  //     }, { transaction })
+
+  //     // Clear cart
+  //     carts.set(getCartKey(req), [])
+      
+  //     res.json({ success: true, orderId: order.orderId, url: `${CLIENT_URL}/success` })
+  //   })
+  // } catch (error) {
+  //   console.error('Checkout error:', error)
+  //   res.status(500).json({ message: 'Checkout failed', error: error.message })
+  // }
 })
 
-app.post('/api/create-checkout-session', authMiddleware, (req, res) => {
-  res.json({ url: `${CLIENT_URL}/success` })
+app.post('/api/create-checkout-session', authMiddleware, async (req, res) => {
+  try {
+    const userId = Number(req.user.userId)
+    const user = await UserModel.findOne({ where: { userId } })
+    if (!user) return res.status(404).json({ message: 'User not found' })
+
+    const cart = getCart(req)
+    if (cart.length === 0) return res.status(400).json({ message: 'Cart is empty' })
+
+    // Validate stock for all items
+    for (const item of cart) {
+      const product = await ProductModel.findOne({ where: { id: Number(item.id) } })
+      if (!product) return res.status(404).json({ message: `Product ${item.id} not found` })
+      
+      const colors = JSON.parse(product.colors || '[]')
+      const colorIndex = colors.indexOf(item.color)
+      if (colorIndex === -1) return res.status(400).json({ message: `Color ${item.color} not available` })
+      
+      const stock = product.stock
+      if (Array.isArray(stock) && stock[colorIndex] !== undefined) {
+        if (stock[colorIndex] < item.qty) {
+          return res.status(400).json({ message: `Not enough stock for ${product.name} in ${item.color}` })
+        }
+      }
+    }
+
+    // Reduce stock and build order
+    let total = 0
+    const cartDetails = []
+    
+    await runTransaction(async (transaction) => {
+      for (const item of cart) {
+        const product = await ProductModel.findOne({ where: { id: Number(item.id) } }, { transaction })
+        const colors = JSON.parse(product.colors || '[]')
+        const colorIndex = colors.indexOf(item.color)
+        
+        // Reduce stock
+        const stock = JSON.parse(JSON.stringify(product.stock))
+        if (Array.isArray(stock) && stock[colorIndex] !== undefined) {
+          stock[colorIndex] -= item.qty
+          product.stock = stock
+          await product.save({ transaction })
+        }
+        
+        total += product.price * item.qty
+        cartDetails.push({
+          id: product.id,
+          name: product.name,
+          color: item.color,
+          qty: item.qty,
+          price: product.price
+        })
+      }
+
+      // Create order
+      const order = await OrderModel.create({
+        userId,
+        total: Number(total.toFixed(2)),
+        cartJson: JSON.stringify(cartDetails),
+        status: 'pending',
+        shippingName: user.username || '',
+        shippingEmail: user.email || '',
+        shippingAddress: user.address || '',
+        shippingPhone: user.cell || ''
+      }, { transaction })
+
+      // Clear cart
+      carts.set(getCartKey(req), [])
+      
+      res.json({ success: true, orderId: order.orderId, url: `${CLIENT_URL}/success` })
+    })
+  } catch (error) {
+    console.error('Checkout error:', error)
+    res.status(500).json({ message: 'Checkout failed', error: error.message })
+  }
 })
 
 app.get('/api/auth/me', authMiddleware, async (req, res) => {

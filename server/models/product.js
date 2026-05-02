@@ -8,7 +8,7 @@ module.exports = (sequelize, DataTypes) => {
     categorySlug: { type: DataTypes.STRING, allowNull: true },
     colors: { type: DataTypes.JSON, allowNull: true },
     images: { type: DataTypes.JSON, allowNull: true },
-    stock: { type: DataTypes.INTEGER, defaultValue: 1 }
+    stock: { type: DataTypes.JSON, defaultValue: [] }
   }, {
     tableName: 'products',
     timestamps: true,

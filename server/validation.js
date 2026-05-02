@@ -67,6 +67,14 @@ const authUpdateSchema = {
   })
 }
 
+const authAddressUpdateSchema = {
+  body: Joi.object({
+    username: Joi.string().trim().required(),
+    address: Joi.string().trim().required(),
+    cell: Joi.string().trim().required()
+  })
+}
+
 const orderCreateSchema = {
   body: Joi.object({
     total: Joi.number().required(),
@@ -84,5 +92,6 @@ module.exports = {
   authSignupSchema,
   authLoginSchema,
   authUpdateSchema,
+  authAddressUpdateSchema,
   orderCreateSchema
 }

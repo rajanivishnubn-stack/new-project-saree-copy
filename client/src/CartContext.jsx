@@ -32,7 +32,8 @@ export function CartProvider({ children }){
       const product = productRes.data
       console.log("🚀 ~ addToCart ~ product:", product)
       if (!product) return { success: false, message: 'Product not found.' }
-      const stock = Number.isFinite(product.stock) ? product.stock : Infinity
+      const colorIndex = product.colors ? product.colors.indexOf(color) : -1
+      const stock = colorIndex >= 0 && product.stock && Array.isArray(product.stock) && product.stock[colorIndex] !== undefined ? product.stock[colorIndex] : 0
       if (stock <= 0) return { success: false, message: 'This product is out of stock.' }
       if (desiredQty > stock) return { success: false, message: `Only ${stock} item${stock === 1 ? '' : 's'} left in stock.` }
       await axios.post('/api/cart', { id, qty, color })

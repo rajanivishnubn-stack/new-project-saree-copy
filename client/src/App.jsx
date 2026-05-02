@@ -27,7 +27,7 @@ export default function App() {
   const handleMenuClose = () => setAnchorEl(null)
   const handleLogout = () => { logout(); handleMenuClose() }
 
-  const initials = user ? user.username.split(' ').map(n=>n[0]).join('').toUpperCase().slice(0,2) : ''
+  const initials = user ? user.username?.split(' ').map(n=>n[0]).join('').toUpperCase().slice(0,2) : ''
 
   return (
     <AppBar position="sticky" color="default" elevation={1}>
@@ -67,6 +67,7 @@ export default function App() {
               </IconButton>
               <Menu anchorEl={anchorEl} open={open} onClose={handleMenuClose}>
                 <MenuItem onClick={handleMenuClose} component={Link} to="/profile">Profile</MenuItem>
+                <MenuItem onClick={handleMenuClose} component={Link} to="/orders">My Orders</MenuItem>
                 <MenuItem onClick={handleLogout}>Logout</MenuItem>
               </Menu>
             </>

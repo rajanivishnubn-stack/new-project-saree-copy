@@ -11,10 +11,11 @@ import Box from '@mui/material/Box'
 
 export default function Product({ product, onAdd, recent }){
   const [open, setOpen] = useState(false)
-  const stock = Number.isFinite(product.stock) ? product.stock : null
   const defaultColor = product.colors && product.colors.length > 0 ? product.colors[0] : null
   const [selectedColor, setSelectedColor] = useState(defaultColor)
   const defaultImage = defaultColor && product.images ? product.images[defaultColor] : product.image || 'default'
+  const colorIndex = product.colors ? product.colors.indexOf(selectedColor) : -1
+  const stock = colorIndex >= 0 && product.stock && Array.isArray(product.stock) && product.stock[colorIndex] !== undefined ? product.stock[colorIndex] : null
   return (
     <>
       <Card sx={{height:'100%',display:'flex',flexDirection:'column'}}>
@@ -29,18 +30,32 @@ export default function Product({ product, onAdd, recent }){
           <Typography variant="h6">{product.name}</Typography>
           <Typography variant="subtitle1" color="text.secondary">Rs {product.price.toFixed(2)}</Typography>
           {product.colors && product.colors.length > 0 && (
-            <Box sx={{mt:1, display: 'flex', gap: 1, flexWrap: 'wrap'}}>
-              {product.colors.map(color => (
-                <Button
-                  key={color}
-                  size="small"
-                  variant={selectedColor === color ? "contained" : "outlined"}
-                  onClick={() => setSelectedColor(color)}
-                  sx={{minWidth: 'auto', px: 1}}
-                >
-                  {color}
-                </Button>
-              ))}
+            <Box sx={{mt:1, display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center'}}>
+              {product.colors.map(color => {
+                const colorMap = {Pink:'#FFC0CB',Red:'#FF0000',Green:'#008000',Blue:'#0000FF',Gold:'#FFD700',Cream:'#FFFDD0',Ivory:'#FFFFF0',White:'#FFFFFF',Navy:'#000080',Yellow:'#FFFF00',Purple:'#800080',Orange:'#FFA500'}
+                const hexColor = colorMap[color] || '#CCCCCC'
+                return (
+                  <Box
+                    key={color}
+                    onClick={() => setSelectedColor(color)}
+                    sx={{
+                      width: 32,
+                      height: 32,
+                      borderRadius: '50%',
+                      backgroundColor: hexColor,
+                      border: selectedColor === color ? '3px solid #333' : '2px solid #ccc',
+                      cursor: 'pointer',
+                      transition: 'all 0.2s',
+                      '&:hover': {border: '2px solid #333'},
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      title: color
+                    }}
+                    title={color}
+                  />
+                )
+              })}
             </Box>
           )}
           {stock !== null ? (
